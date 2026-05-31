@@ -1,26 +1,73 @@
-@import "tailwindcss";
+/* stylelint-disable at-rule-no-unknown */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* stylelint-enable at-rule-no-unknown */
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background-color: #f9fafb;
+    color: #111827;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .btn-primary {
+    background-color: #16a34a;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+  }
+  /* style kustom lainnya bisa ditambahkan di sini */
+}
+/* ========== SWIPER CUSTOM STYLES ========== */
+.destinasi-swiper .swiper-button-next,
+.destinasi-swiper .swiper-button-prev {
+  color: #14532D;
+  background: white;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  transition: all 0.2s;
+}
+
+.destinasi-swiper .swiper-button-next:hover,
+.destinasi-swiper .swiper-button-prev:hover {
+  background: #14532D;
+  color: white;
+  transform: scale(1.05);
+}
+
+.destinasi-swiper .swiper-button-next:after,
+.destinasi-swiper .swiper-button-prev:after {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.destinasi-swiper .swiper-pagination-bullet {
+  background: #D7E0D5;
+  opacity: 1;
+  width: 8px;
+  height: 8px;
+  transition: all 0.2s;
+}
+
+.destinasi-swiper .swiper-pagination-bullet-active {
+  background: #14532D;
+  width: 24px;
+  border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+  .destinasi-swiper .swiper-button-next,
+  .destinasi-swiper .swiper-button-prev {
+    width: 36px;
+    height: 36px;
+  }
+  .destinasi-swiper .swiper-button-next:after,
+  .destinasi-swiper .swiper-button-prev:after {
+    font-size: 16px;
+  }
 }
