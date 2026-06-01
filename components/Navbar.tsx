@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation'; // ✅ import untuk router
 import { useAuthStore } from '@/store/authStore';
 import { Menu, X, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -41,6 +42,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const { user, isAuthenticated, logout } = useAuthStore();
+  const router = useRouter(); // ✅ inisialisasi router
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 60);
@@ -61,7 +63,7 @@ export default function Navbar() {
 
   const handleLogout = () => {
     logout();
-    window.location.href = '/login';
+    router.push('/login'); // ✅ pakai router.push, lebih cepat dari window.location
   };
 
   // Logo component
@@ -139,7 +141,8 @@ export default function Navbar() {
         </>
       ) : (
         <>
-          <Link href="/login">
+          {/* ✅ TAMBAHKAN prefetch */}
+          <Link href="/login" prefetch>
             <button
               style={pillOutline}
               onMouseEnter={(e) => (e.currentTarget.style.background = '#FCE7F3')}
@@ -148,7 +151,8 @@ export default function Navbar() {
               Masuk
             </button>
           </Link>
-          <Link href="/register">
+          {/* ✅ TAMBAHKAN prefetch */}
+          <Link href="/register" prefetch>
             <button
               style={pillFilled}
               onMouseEnter={(e) => (e.currentTarget.style.background = '#BE185D')}
@@ -232,12 +236,13 @@ export default function Navbar() {
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <Link href="/login" onClick={() => setIsMobileMenuOpen(false)}>
+              {/* ✅ TAMBAHKAN prefetch untuk mobile juga */}
+              <Link href="/login" onClick={() => setIsMobileMenuOpen(false)} prefetch>
                 <button style={{ ...pillOutline, width: '100%', textAlign: 'center', padding: '10px 16px' }}>
-                  Masuk
+                  Masuk 
                 </button>
               </Link>
-              <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>
+              <Link href="/register" onClick={() => setIsMobileMenuOpen(false)} prefetch>
                 <button style={{ ...pillFilled, width: '100%', textAlign: 'center', padding: '10px 16px' }}>
                   Daftar
                 </button>
@@ -349,7 +354,8 @@ export default function Navbar() {
           font-family: 'Plus Jakarta Sans', sans-serif;
         }
       `}</style>
-      <AnimatePresence mode="wait">
+      {/* ✅ UBAH mode="wait" menjadi mode="sync" (atau dihapus) */}
+      <AnimatePresence mode="sync">
         {!scrolled && <NormalNavbar />}
         {scrolled && <FloatingNavbar />}
       </AnimatePresence>

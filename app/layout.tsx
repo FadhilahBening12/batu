@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Poppins, Inter } from 'next/font/google';
+// @ts-ignore: side-effect import for global CSS
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';

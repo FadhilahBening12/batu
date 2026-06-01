@@ -1,3 +1,4 @@
+// lib/api.ts
 // Route through local proxy to avoid CORS. The proxy server-side forwards to Railway.
 const BASE_URL = typeof window !== 'undefined'
   ? '/api/proxy'
@@ -6,7 +7,6 @@ const BASE_URL = typeof window !== 'undefined'
 const getToken = (): string | null => {
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('token');
-    // Pastikan token adalah string, bukan "undefined" atau "null"
     if (token && token !== 'undefined' && token !== 'null') {
       return token;
     }
@@ -14,27 +14,26 @@ const getToken = (): string | null => {
   return null;
 };
 
+// Untuk endpoint yang butuh token ADMIN
 async function authFetch(endpoint: string, options: RequestInit = {}) {
   const token = getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  
-  // Salin headers dari options jika ada
+
   if (options.headers) {
     Object.assign(headers, options.headers);
   }
-  
-  // Tambahkan Authorization hanya jika token valid
+
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  
+
   const res = await fetch(`${BASE_URL}${endpoint}`, {
     ...options,
     headers,
   });
-  
+
   if (!res.ok) {
     if (res.status === 401) {
       localStorage.removeItem('token');
@@ -47,47 +46,63 @@ async function authFetch(endpoint: string, options: RequestInit = {}) {
   return res.json();
 }
 
+// Untuk endpoint public (tidak butuh token)
+async function publicFetch(endpoint: string, options: RequestInit = {}) {
+  const res = await fetch(`${BASE_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
 // ========== AUTH ==========
 export async function register(data: { name: string; email: string; password: string }) {
-  const res = await fetch(`${BASE_URL}/users`, {
+  return await publicFetch('/users', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Registrasi gagal');
-  return res.json();
 }
 
 export async function login(data: { email: string; password: string }) {
-  const res = await fetch(`${BASE_URL}/auth/login`, {
+  return await publicFetch('/auth/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Login gagal');
-  return res.json();
 }
 
 // ========== WISATA ==========
+// ✅ DIPERBAIKI: GET wisata adalah public, tidak perlu authFetch
 export async function getAllWisata() {
-  return await authFetch('/wisata');
+  return await publicFetch('/wisata');
 }
 
+// ✅ DIPERBAIKI: GET wisata by id adalah public, tidak perlu authFetch
 export async function getWisataById(id: number) {
-  return await authFetch(`/wisata/${id}`);
+  return await publicFetch(`/wisata/${id}`);
 }
 
+// Butuh token ADMIN
 export async function createWisata(formData: FormData) {
   const token = getToken();
   const res = await fetch(`${BASE_URL}/wisata`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
+    // ✅ Tidak set Content-Type — biarkan browser set boundary FormData otomatis
   });
   if (!res.ok) throw new Error('Gagal tambah wisata');
   return res.json();
 }
 
+// Butuh token ADMIN
 export async function updateWisata(id: number, formData: FormData) {
   const token = getToken();
   const res = await fetch(`${BASE_URL}/wisata/${id}`, {
@@ -99,17 +114,13 @@ export async function updateWisata(id: number, formData: FormData) {
   return res.json();
 }
 
+// Butuh token ADMIN
 export async function deleteWisata(id: number) {
-  const token = getToken();
-  const res = await fetch(`${BASE_URL}/wisata/${id}`, {
-    method: 'DELETE',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!res.ok) throw new Error('Gagal hapus wisata');
-  return res.json();
+  return await authFetch(`/wisata/${id}`, { method: 'DELETE' });
 }
 
 // ========== BOOKING ==========
+// Public
 export async function createBooking(data: {
   customerName: string;
   customerEmail: string;
@@ -118,25 +129,37 @@ export async function createBooking(data: {
   totalTicket: number;
   visitDate: string;
 }) {
-  const res = await fetch(`${BASE_URL}/booking`, {
+  return await publicFetch('/booking', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Gagal membuat booking');
-  return res.json();
 }
 
+// Butuh token ADMIN
 export async function getAllBookings() {
   return await authFetch('/booking');
 }
 
-export async function uploadPayment(bookingId: number, imageFile: File) {
+// Butuh token ADMIN
+export async function getBookingById(id: number) {
+  return await authFetch(`/booking/${id}`);
+}
+
+// ✅ DIPERBAIKI: field name 'paymentMethod' + 'paymentProof' (bukan 'image')
+// Public
+export async function uploadPayment(
+  bookingId: number,
+  paymentMethod: string,
+  paymentProofFile: File
+) {
   const formData = new FormData();
-  formData.append('image', imageFile);
+  formData.append('paymentMethod', paymentMethod);
+  formData.append('paymentProof', paymentProofFile);
+
   const res = await fetch(`${BASE_URL}/booking/${bookingId}/payment`, {
     method: 'PUT',
     body: formData,
+    // ✅ Tidak set Content-Type — biarkan browser set boundary otomatis
   });
   if (!res.ok) throw new Error('Gagal upload pembayaran');
   return res.json();

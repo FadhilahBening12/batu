@@ -5,32 +5,174 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Star, Search, ChevronLeft, ChevronRight, MapPin, Calendar, Users, Globe, PersonStanding, BookCheck, ArrowRight, X, Minus, Plus, ChevronDown } from 'lucide-react';
+import { getAllWisata } from '@/lib/api';
+import { Wisata } from '@/types';
+import { getImageUrl } from '@/lib/utils';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
 });
 
+// ── Tipe untuk item destinasi dari API ─────────────────────────────
+type WisataItem = Wisata & { icon?: string };
+
 // ── Data destinasi ────────────────────────────────────────────────
 const wisataBatu = [
-  { id: 1,  name: 'Jatim Park 1',           category: 'Taman Hiburan',   icon: '🎡', image: '/destinasi/jatimpark1.jpg',   price: '115.000', rating: '4.8', description: 'Wisata edukasi dan rekreasi keluarga terbaik di Kota Batu.' },
-  { id: 2,  name: 'Jatim Park 2',           category: 'Taman Hiburan',   icon: '🦁', image: '/destinasi/jatimpark2.jpg',   price: '120.000', rating: '4.7', description: 'Taman dengan koleksi satwa dan wahana seru untuk semua usia.' },
-  { id: 3,  name: 'Jatim Park 3',           category: 'Taman Hiburan',   icon: '🌊', image: '/destinasi/jatimpark3.jpg',   price: '130.000', rating: '4.7', description: 'Taman hiburan dengan konsep laut dan pantai yang menakjubkan.' },
-  { id: 4,  name: 'Museum Angkut',          category: 'Museum',          icon: '🚗', image: '/destinasi/museumangkut.jpg', price: '120.000', rating: '4.9', description: 'Museum transportasi terbesar dan paling instagramable.' },
-  { id: 5,  name: 'Eco Green Park',         category: 'Taman Alam',      icon: '🦜', image: '/destinasi/ecogreen.jpg',     price: '75.000',  rating: '4.8', description: 'Wisata edukasi lingkungan dengan berbagai atraksi menarik.' },
-  { id: 6,  name: 'Batu Love Garden',       category: 'Taman Bunga',     icon: '🌸', image: '/destinasi/baloga.jpg',       price: '80.000',  rating: '4.7', description: 'Taman bunga dan tanaman hias terbesar di Batu.' },
-  { id: 7,  name: 'Coban Rondo',            category: 'Air Terjun',      icon: '💧', image: '/destinasi/cobanrondo.jpg',   price: '35.000',  rating: '4.8', description: 'Air terjun legendaris dengan udara sejuk pegunungan.' },
-  { id: 8,  name: 'Paralayang Batu',        category: 'Olahraga Udara',  icon: '🪂', image: '/destinasi/paralayang.jpg',   price: '50.000',  rating: '4.9', description: 'Nikmati panorama Kota Batu dari ketinggian.' },
-  { id: 9,  name: 'Selecta',               category: 'Taman Rekreasi',  icon: '🌺', image: '/destinasi/selecta.jpg',      price: '40.000',  rating: '4.7', description: 'Taman rekreasi keluarga dengan kolam renang dan bunga.' },
-  { id: 10, name: 'Batu Night Spectacular', category: 'Wisata Malam',    icon: '🌙', image: '/destinasi/bns.jpg',          price: '45.000',  rating: '4.6', description: 'Wisata malam penuh lampion dan wahana seru.' },
-  { id: 11, name: 'Santerra De Laponte',    category: 'Wisata Foto',     icon: '📸', image: '/destinasi/santerra.jpg',     price: '35.000',  rating: '4.8', description: 'Spot foto ala Eropa dan Korea yang sangat populer.' },
-  { id: 12, name: 'Predator Fun Park',      category: 'Taman Hiburan',   icon: '🦖', image: '/destinasi/predator.jpg',     price: '60.000',  rating: '4.6', description: 'Taman hiburan seru dengan replika dinosaurus dan wahana anak.' },
-  { id: 13, name: 'Coban Talun',            category: 'Air Terjun',      icon: '🏞️', image: '/destinasi/cobantalun.jpg',   price: '20.000',  rating: '4.7', description: 'Air terjun alami dengan suasana hutan tropis yang menyejukkan.' },
-  { id: 14, name: 'Gunung Panderman',       category: 'Pendakian',       icon: '⛰️', image: '/destinasi/panderman.jpg',    price: '15.000',  rating: '4.8', description: 'Jalur pendakian favorit dengan pemandangan Kota Batu yang spektakuler.' },
-  { id: 15, name: 'Alun-Alun Kota Batu',   category: 'Ruang Publik',    icon: '🎠', image: '/destinasi/alunalun.jpg',     price: '10.000',  rating: '4.5', description: 'Pusat kota Batu dengan wahana bianglala dan suasana ramai yang menyenangkan.' },
+  {
+    id: 1,
+    name: 'Jatim Park 1',
+    category: 'Taman Hiburan',
+    icon: '🎡',
+    image: '/destinasi/jatimpark1.jpg',
+    price: '115.000',
+    rating: '4.8',
+    description: 'Wisata edukasi dan rekreasi keluarga terbaik di Kota Batu.',
+  },
+  {
+    id: 2,
+    name: 'Jatim Park 2',
+    category: 'Taman Hiburan',
+    icon: '🦁',
+    image: '/destinasi/jatimpark2.jpg',
+    price: '120.000',
+    rating: '4.7',
+    description: 'Taman dengan koleksi satwa dan wahana seru untuk semua usia.',
+  },
+  {
+    id: 3,
+    name: 'Jatim Park 3',
+    category: 'Taman Hiburan',
+    icon: '🌊',
+    image: '/destinasi/jatimpark3.jpg',
+    price: '130.000',
+    rating: '4.7',
+    description: 'Taman hiburan dengan konsep laut dan pantai yang menakjubkan.',
+  },
+  {
+    id: 4,
+    name: 'Museum Angkut',
+    category: 'Museum',
+    icon: '🚗',
+    image: '/destinasi/museumangkut.jpg',
+    price: '120.000',
+    rating: '4.9',
+    description: 'Museum transportasi terbesar dan paling instagramable.',
+  },
+  {
+    id: 5,
+    name: 'Eco Green Park',
+    category: 'Taman Alam',
+    icon: '🦜',
+    image: '/destinasi/ecogreen.jpg',
+    price: '75.000',
+    rating: '4.8',
+    description: 'Wisata edukasi lingkungan dengan berbagai atraksi menarik.',
+  },
+  {
+    id: 6,
+    name: 'Batu Love Garden',
+    category: 'Taman Bunga',
+    icon: '🌸',
+    image: '/destinasi/baloga.jpg',
+    price: '80.000',
+    rating: '4.7',
+    description: 'Taman bunga dan tanaman hias terbesar di Batu.',
+  },
+  {
+    id: 7,
+    name: 'Coban Rondo',
+    category: 'Air Terjun',
+    icon: '💧',
+    image: '/destinasi/cobanrondo.jpg',
+    price: '35.000',
+    rating: '4.8',
+    description: 'Air terjun legendaris dengan udara sejuk pegunungan.',
+  },
+  {
+    id: 8,
+    name: 'Paralayang Batu',
+    category: 'Olahraga Udara',
+    icon: '🪂',
+    image: '/destinasi/paralayang.jpg',
+    price: '50.000',
+    rating: '4.9',
+    description: 'Nikmati panorama Kota Batu dari ketinggian.',
+  },
+  {
+    id: 9,
+    name: 'Selecta',
+    category: 'Taman Rekreasi',
+    icon: '🌺',
+    image: '/destinasi/selecta.jpg',
+    price: '40.000',
+    rating: '4.7',
+    description: 'Taman rekreasi keluarga dengan kolam renang dan bunga.',
+  },
+  {
+    id: 10,
+    name: 'Batu Night Spectacular',
+    category: 'Wisata Malam',
+    icon: '🌙',
+    image: '/destinasi/bns.jpg',
+    price: '45.000',
+    rating: '4.6',
+    description: 'Wisata malam penuh lampion dan wahana seru.',
+  },
+  {
+    id: 11,
+    name: 'Santerra De Laponte',
+    category: 'Wisata Foto',
+    icon: '📸',
+    image: '/destinasi/santerra.jpg',
+    price: '35.000',
+    rating: '4.8',
+    description: 'Spot foto ala Eropa dan Korea yang sangat populer.',
+  },
+  {
+    id: 12,
+    name: 'Predator Fun Park',
+    category: 'Taman Hiburan',
+    icon: '🦖',
+    image: '/destinasi/predator.jpg',
+    price: '60.000',
+    rating: '4.6',
+    description: 'Taman hiburan seru dengan replika dinosaurus dan wahana anak.',
+  },
+  {
+    id: 13,
+    name: 'Coban Talun',
+    category: 'Air Terjun',
+    icon: '🏞️',
+    image: '/destinasi/cobantalun.jpg',
+    price: '20.000',
+    rating: '4.7',
+    description: 'Air terjun alami dengan suasana hutan tropis yang menyejukkan.',
+  },
+  {
+    id: 14,
+    name: 'Gunung Panderman',
+    category: 'Pendakian',
+    icon: '⛰️',
+    image: '/destinasi/panderman.jpg',
+    price: '15.000',
+    rating: '4.8',
+    description: 'Jalur pendakian favorit dengan pemandangan Kota Batu yang spektakuler.',
+  },
+  {
+    id: 15,
+    name: 'Alun-Alun Kota Batu',
+    category: 'Ruang Publik',
+    icon: '🎠',
+    image: '/destinasi/alunalun.jpg',
+    price: '10.000',
+    rating: '4.5',
+    description: 'Pusat kota Batu dengan wahana bianglala dan suasana ramai yang menyenangkan.',
+  },
 ];
 
-const destinations = wisataBatu.slice(0, 9);
+// destinations diisi dari API saat runtime
+const destinations: WisataItem[] = [];
 
 const FAQItem = ({ question, answer }: { question: string; answer: string }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -58,9 +200,25 @@ const FAQItem = ({ question, answer }: { question: string; answer: string }) => 
 };
 
 export default function Home() {
+  // ── API wisata state ──────────────────────────────────────────────────────
+  const [apiWisata, setApiWisata] = useState<WisataItem[]>([]);
+  const [wisataLoading, setWisataLoading] = useState(true);
+
+  useEffect(() => {
+    getAllWisata()
+      .then((data: Wisata[]) => {
+        setApiWisata(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setApiWisata([]))
+      .finally(() => setWisataLoading(false));
+  }, []);
+
+  // Carousel pakai 9 item dari API; search dropdown pakai semua
+  const carouselItems = apiWisata.slice(0, 9);
+
   // ── Search card state ──────────────────────────────────────────────────────
   const [destinasiQuery, setDestinasiQuery]       = useState('');
-  const [selectedDestinasi, setSelectedDestinasi] = useState<typeof wisataBatu[0] | null>(null);
+  const [selectedDestinasi, setSelectedDestinasi] = useState<WisataItem | null>(null);
   const [showDestinasiDropdown, setShowDestinasiDropdown] = useState(false);
   const [visitDate, setVisitDate]                 = useState('');
   const [ticketCount, setTicketCount]             = useState(1);
@@ -77,7 +235,7 @@ export default function Home() {
   const mapRef = useRef<HTMLIFrameElement>(null);
 
   // ── Search result state ───────────────────────────────────────────────────
-  const [searchResult, setSearchResult] = useState<typeof wisataBatu[0] | null>(null);
+  const [searchResult, setSearchResult] = useState<WisataItem | null>(null);
   const [hasSearched, setHasSearched]   = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -146,12 +304,13 @@ export default function Home() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const filteredWisata = wisataBatu.filter((w) =>
+  const filteredWisata = apiWisata.filter((w) =>
     w.name.toLowerCase().includes(destinasiQuery.toLowerCase()) ||
-    w.category.toLowerCase().includes(destinasiQuery.toLowerCase())
+    (w.location || '').toLowerCase().includes(destinasiQuery.toLowerCase()) ||
+    (w.category || '').toLowerCase().includes(destinasiQuery.toLowerCase())
   );
 
-  const handleSelectDestinasi = (item: typeof wisataBatu[0]) => {
+  const handleSelectDestinasi = (item: WisataItem) => {
     setSelectedDestinasi(item);
     setDestinasiQuery(item.name);
     setShowDestinasiDropdown(false);
@@ -334,9 +493,11 @@ export default function Home() {
                         ) : (
                           <>
                             <p className="text-xs text-gray-400 px-4 py-1.5 font-medium uppercase tracking-wide">
-                              Wisata Populer di Kota Batu
+                              Wisata di Kota Batu
                             </p>
-                            {filteredWisata.map((item) => (
+                            {wisataLoading ? (
+                              <p className="text-center text-sm text-gray-400 py-4">Memuat...</p>
+                            ) : filteredWisata.map((item) => (
                               <button
                                 key={item.id}
                                 onClick={() => handleSelectDestinasi(item)}
@@ -344,10 +505,16 @@ export default function Home() {
                                   selectedDestinasi?.id === item.id ? 'bg-pink-50' : ''
                                 }`}
                               >
-                                <span className="text-xl w-8 text-center">{item.icon}</span>
+                                <div className="w-8 h-8 rounded-lg bg-pink-50 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                  {getImageUrl(item.image) ? (
+                                    <img src={getImageUrl(item.image)!} alt={item.name} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <span className="text-[#FF5A7A] text-xs font-bold">BJ</span>
+                                  )}
+                                </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
-                                  <p className="text-xs text-gray-400">{item.category}</p>
+                                  <p className="text-xs text-gray-400">{item.category || item.location}</p>
                                 </div>
                                 {selectedDestinasi?.id === item.id && (
                                   <span className="w-2 h-2 rounded-full bg-[#FF5A7A] flex-shrink-0" />
@@ -485,12 +652,11 @@ export default function Home() {
       {/* HASIL PENCARIAN */}
       {hasSearched && searchResult && (
         <div ref={resultRef} className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-44 pb-4">
-          {/* konten hasil pencarian... (sama seperti kode sebelumnya) */}
           <div className="flex items-center justify-between mb-5">
             <div>
               <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Hasil Pencarian</p>
               <h2 className="text-xl font-bold text-gray-900">
-                {searchResult.icon} {searchResult.name}
+                🗺️ {searchResult.name}
               </h2>
               <p className="text-sm text-gray-400 mt-0.5">
                 {formattedDate} &nbsp;·&nbsp; {ticketCount} Orang
@@ -505,10 +671,18 @@ export default function Home() {
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 shadow-lg overflow-hidden flex flex-col md:flex-row">
             <div className="relative w-full md:w-80 h-56 md:h-auto flex-shrink-0 bg-gradient-to-br from-pink-100 via-pink-50 to-orange-50">
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                <span className="text-8xl drop-shadow-sm">{searchResult.icon}</span>
-                <span className="text-sm font-semibold text-gray-500 bg-white/80 px-3 py-1 rounded-full">{searchResult.category}</span>
-              </div>
+              {getImageUrl(searchResult.image) ? (
+                <img
+                  src={getImageUrl(searchResult.image)!}
+                  alt={searchResult.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                  <span className="text-6xl">🗺️</span>
+                  <span className="text-sm font-semibold text-gray-500 bg-white/80 px-3 py-1 rounded-full">{searchResult.category}</span>
+                </div>
+              )}
               <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-xs font-semibold text-gray-700 rounded-full px-3 py-1">
                 {searchResult.category}
               </span>
@@ -624,18 +798,46 @@ export default function Home() {
             onMouseLeave={onMouseLeave}
           >
             <style>{`.no-scrollbar::-webkit-scrollbar { display: none; }`}</style>
-            {destinations.map((item) => (
+            {wisataLoading ? (
+              Array(6).fill(0).map((_, i) => (
+                <div key={i} className="flex-shrink-0 w-[300px] rounded-2xl border border-gray-100 shadow-sm overflow-hidden animate-pulse bg-white">
+                  <div className="h-52 bg-gray-200" />
+                  <div className="p-4 space-y-2">
+                    <div className="h-5 bg-gray-200 rounded w-3/4" />
+                    <div className="h-4 bg-gray-200 rounded w-full" />
+                  </div>
+                </div>
+              ))
+            ) : carouselItems.length === 0 ? (
+              <div className="flex-1 text-center py-12 text-gray-400">Belum ada data wisata</div>
+            ) : carouselItems.map((item) => (
               <div
                 key={item.id}
                 className="group bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-lg transition-shadow duration-300 flex-shrink-0 w-[300px]"
                 style={{ pointerEvents: dragState.current.moved ? 'none' : 'auto' }}
               >
-                <div className="relative h-52 overflow-hidden bg-gradient-to-br from-pink-100 via-pink-50 to-orange-50">
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                    <span className="text-6xl drop-shadow-sm">{item.icon}</span>
-                    <span className="text-xs font-semibold text-gray-400 bg-white/70 px-2 py-0.5 rounded-full">{item.category}</span>
+                <div className="relative h-52 overflow-hidden bg-pink-50">
+                  {getImageUrl(item.image) ? (
+                    <Image
+                      src={getImageUrl(item.image)!}
+                      alt={item.name}
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="320px"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-[#FF5A7A] font-bold text-xl">BatuJourney</span>
+                    </div>
+                  )}
+                  <div className="absolute top-3 left-3">
+                    <span className="text-xs font-semibold text-white bg-black/40 backdrop-blur-sm px-3 py-1 rounded-full">
+                      {item.category || 'Wisata'}
+                    </span>
                   </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
                 </div>
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
@@ -649,7 +851,7 @@ export default function Home() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-gray-400">Mulai dari</p>
-                      <p className="text-lg font-bold text-gray-900">Rp {item.price}</p>
+                      <p className="text-lg font-bold text-gray-900">Rp {Number(item.price).toLocaleString('id-ID')}</p>
                     </div>
                     <Link href={`/wisata/${item.id}`}>
                       <button

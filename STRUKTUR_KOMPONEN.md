@@ -357,7 +357,7 @@ NEXT_PUBLIC_API_BASE_URL=https://uklbewisata-production.up.railway.app
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000)
+Buka [https://uklbewisata-production.up.railway.app/](https://uklbewisata-production.up.railway.app/R)
 
 ### 4. Build untuk Production
 ```bash

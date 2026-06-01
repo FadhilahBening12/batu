@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Plus_Jakarta_Sans } from 'next/font/google';
-import { bookingService } from '@/services/bookingService';
 import { useAuthStore } from '@/store/authStore';
 import { Booking } from '@/types';
 import {
@@ -36,7 +35,11 @@ const StatusBadge = ({ status }: { status: string }) => {
       icon: <XCircle size={13} className="text-red-500" />,
     },
   };
-  const s = map[status] || { label: status, cls: 'bg-gray-50 text-gray-600 border-gray-100', icon: null };
+  const s = map[status] || {
+    label: status,
+    cls: 'bg-gray-50 text-gray-600 border-gray-100',
+    icon: <Clock size={13} className="text-gray-400" />,
+  };
   return (
     <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${s.cls}`}>
       {s.icon} {s.label}
@@ -57,26 +60,44 @@ export default function MyBookingPage() {
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.push('/login');
       return;
     }
-    if (isAuthenticated) fetchBookings();
-  }, [isAuthenticated, authLoading]);
+    if (isAuthenticated && user) fetchBookings();
+  }, [isAuthenticated, authLoading, user]);
 
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const data = await bookingService.getBookings();
-      // filter berdasarkan email user yang login
-      const myBookings = user?.role === 'ADMIN'
-        ? data
-        : data.filter((b: Booking) => b.customerEmail === user?.email);
-      setBookings(myBookings);
-    } catch (err) {
-      console.error('Gagal memuat booking', err);
+      setError(null);
+
+      // ✅ Fetch dari API Route proxy (server-side, pakai ADMIN_TOKEN)
+      // Filter by email agar user hanya lihat booking miliknya
+      // ADMIN tidak perlu filter → kirim tanpa email param
+      const url = user?.role === 'ADMIN'
+        ? '/api/my-bookings'
+        : `/api/my-bookings?email=${encodeURIComponent(user?.email || '')}`;
+
+      const res = await fetch(url);
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Gagal memuat booking');
+      }
+
+      const data = await res.json();
+
+      // Urutkan: terbaru di atas
+      data.sort((a: any, b: any) => b.id - a.id);
+
+      setBookings(data);
+    } catch (err: any) {
+      console.error('Gagal memuat booking:', err);
+      setError(err.message || 'Gagal memuat data booking');
     } finally {
       setLoading(false);
     }
@@ -100,6 +121,19 @@ export default function MyBookingPage() {
           <div className="space-y-4">
             {[1, 2, 3].map(i => <SkeletonCard key={i} />)}
           </div>
+        ) : error ? (
+          // Tampilkan error jika gagal fetch
+          <div className="text-center py-20">
+            <div className="text-5xl mb-4">⚠️</div>
+            <p className="text-gray-500 text-lg font-semibold mb-2">Gagal memuat data</p>
+            <p className="text-gray-400 text-sm mb-6">{error}</p>
+            <button
+              onClick={fetchBookings}
+              className="bg-[#FF5A7A] hover:bg-[#ff3d64] text-white rounded-full px-8 py-3 font-bold text-sm transition-all active:scale-95"
+            >
+              Coba Lagi
+            </button>
+          </div>
         ) : bookings.length === 0 ? (
           <div className="text-center py-20">
             <div className="text-6xl mb-4">🎫</div>
@@ -113,7 +147,7 @@ export default function MyBookingPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {bookings.map((booking, i) => (
+            {bookings.map((booking: any, i) => (
               <motion.div
                 key={booking.id}
                 initial={{ opacity: 0, y: 16 }}
@@ -144,7 +178,11 @@ export default function MyBookingPage() {
                       <div className="flex flex-wrap gap-4 text-sm text-gray-500">
                         <div className="flex items-center gap-1.5">
                           <Calendar size={14} className="text-[#FF5A7A]" />
-                          <span>{new Date(booking.visitDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                          <span>
+                            {new Date(booking.visitDate).toLocaleDateString('id-ID', {
+                              day: 'numeric', month: 'long', year: 'numeric'
+                            })}
+                          </span>
                         </div>
                         {booking.wisata?.location && (
                           <div className="flex items-center gap-1.5">

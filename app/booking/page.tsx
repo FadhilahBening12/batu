@@ -17,6 +17,21 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ['400', '500', '600', '700', '800'],
 });
 
+// ✅ Helper: simpan booking baru ke localStorage
+function saveBookingToLocal(booking: any) {
+  try {
+    const existing = JSON.parse(localStorage.getItem('my_bookings') || '[]');
+    // Hindari duplikat jika ID sudah ada
+    const isDuplicate = existing.some((b: any) => b.id === booking.id);
+    if (!isDuplicate) {
+      existing.push(booking);
+      localStorage.setItem('my_bookings', JSON.stringify(existing));
+    }
+  } catch {
+    // Jika localStorage error, abaikan saja
+  }
+}
+
 export default function BookingPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -65,6 +80,29 @@ export default function BookingPage() {
         totalTicket: form.totalTicket,
         visitDate: form.visitDate,
       });
+
+      // ✅ DIPERBAIKI: simpan data booking lengkap ke localStorage
+      // supaya bisa ditampilkan di /my-booking tanpa butuh token ADMIN
+      saveBookingToLocal({
+        id: result.id,
+        customerName: form.customerName,
+        customerEmail: form.customerEmail,
+        customerPhone: form.customerPhone,
+        wisataId,
+        totalTicket: form.totalTicket,
+        visitDate: form.visitDate,
+        totalPrice: totalHarga,
+        paymentStatus: 'PENDING', // default saat baru booking
+        wisata: {
+          id: wisata?.id,
+          name: wisata?.name,
+          location: wisata?.location,
+          price: wisata?.price,
+          image: wisata?.image,
+        },
+        createdAt: new Date().toISOString(),
+      });
+
       toast.success('Booking berhasil! Silakan lakukan pembayaran.');
       router.push(`/payment/${result.id}`);
     } catch (err: any) {
@@ -211,7 +249,6 @@ export default function BookingPage() {
                 </div>
               ) : wisata ? (
                 <div className="p-5 space-y-4">
-                  {/* Gambar wisata */}
                   <div className="relative h-36 rounded-xl overflow-hidden bg-gray-100">
                     {getImageUrl(wisata.image) && !imgError ? (
                       <Image
